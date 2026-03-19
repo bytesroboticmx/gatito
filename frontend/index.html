@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gatito Avatar - Chat Interactivo</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Gatito Chat</h1>
+        </header>
+        
+        <main class="main-content">
+            <div class="avatar-container">
+                <div class="avatar-ascii" id="avatar">
+                    <pre class="cat-art idle">
+   /\_/\  
+  ( o.o ) 
+   > ^ <  
+    </pre>
+                </div>
+                <div class="status-text" id="status-text">
+                    Esperando...
+                </div>
+            </div>
+            
+            <div class="chat-container">
+                <div class="messages" id="messages">
+                    <div class="message system">
+                        Conectando con Gatito...
+                    </div>
+                </div>
+                
+                <div class="input-container">
+                    <input 
+                        type="text" 
+                        id="message-input" 
+                        placeholder="Escribe algo a Gatito..."
+                        autocomplete="off"
+                        autofocus
+                    >
+                    <button id="send-btn" type="button">
+                        Enviar
+                    </button>
+                    <button id="clear-btn" type="button" class="secondary">
+                        Limpiar
+                    </button>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="footer">
+            <p>Gatito Avatar v1.0 - Powered by TinyLlama 🐱</p>
+        </footer>
+    </div>
+    
+    <script src="/static/app.js"></script>
+</body>
+</html>
