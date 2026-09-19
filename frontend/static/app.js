@@ -128,10 +128,11 @@ class GatitoChat {
     clearChat() {
         this.messagesContainer.innerHTML = '';
         this.addSystemMessage('Chat limpiado');
+        this.updateAvatar('happy', '¡Listo!');
         
-        fetch('/clear', { method: 'POST' })
-            .then(() => console.log('History cleared'))
-            .catch(err => console.error('Error clearing history:', err));
+        if (this.isConnected) {
+            this.ws.send(JSON.stringify({ action: 'clear' }));
+        }
     }
     
     handleMessage(data) {

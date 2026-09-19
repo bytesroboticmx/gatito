@@ -5,6 +5,7 @@ from flask_sock import Sock
 import json
 from pathlib import Path
 from backend.llm_client import LlamaClient
+from config.settings import SERVER_HOST, SERVER_PORT, DEBUG_MODE
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -14,8 +15,6 @@ app = Flask(__name__,
             static_folder=str(Path(__file__).parent.parent / 'frontend' / 'static'))
 CORS(app)
 sock = Sock(app)
-
-llm_client = LlamaClient()
 
 
 @app.route('/')
@@ -28,15 +27,10 @@ def health():
     return jsonify({"status": "healthy", "service": "gatito"})
 
 
-@app.route('/clear', methods=['POST'])
-def clear_history():
-    llm_client.clear_history()
-    return jsonify({"status": "history cleared"})
-
-
 @sock.route('/ws')
 def websocket(ws):
     logger.info("Client connected")
+    llm_client = LlamaClient()
     
     try:
         welcome_message = json.dumps({
@@ -52,6 +46,16 @@ def websocket(ws):
             
             try:
                 message_data = json.loads(data)
+                
+                if "action" in message_data:
+                    if message_data["action"] == "clear":
+                        llm_client.clear_history()
+                        ws.send(json.dumps({
+                            "type": "system",
+                            "content": "Historial limpiado ✨"
+                        }))
+                    continue
+                
                 user_message = message_data.get("message", "").strip()
                 
                 if not user_message:
@@ -88,4 +92,4 @@ def websocket(ws):
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8000, debug=True)
+    app.run(host=SERVER_HOST, port=SERVER_PORT, debug=DEBUG_MODE)

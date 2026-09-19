@@ -11,10 +11,10 @@ export PYTHONPATH="$SCRIPT_DIR:$PYTHONPATH"
 echo "Verificando dependencias Python..."
 python -c "import flask; import flask_cors; import flask_sock; print('✓ Dependencias OK')" || {
     echo "Instalando dependencias..."
-    pip install --no-cache-dir -q flask flask-cors flask-sock websockets werkzeug
+    pip install --no-cache-dir -q -r backend/requirements.txt
 }
 
-if [ ! -f "$LLAMA_CPP_PATH" ] && [ ! -f "$MODEL_PATH" ]; then
+if [ ! -f "$LLAMA_CPP_PATH" ] || [ ! -f "$MODEL_PATH" ]; then
     echo ""
     echo "⚠️  Configuración de rutas:"
     echo "   LLAMA_CPP_PATH: ${LLAMA_CPP_PATH:-no configurado}"
@@ -25,9 +25,11 @@ if [ ! -f "$LLAMA_CPP_PATH" ] && [ ! -f "$MODEL_PATH" ]; then
     echo ""
 fi
 
+PORT="${SERVER_PORT:-8000}"
+
 echo ""
 echo "🚀 Iniciando servidor Gatito..."
-echo "   Abre tu navegador en: http://localhost:8000"
+echo "   Abre tu navegador en: http://localhost:${PORT}"
 echo ""
 
 python backend/main.py

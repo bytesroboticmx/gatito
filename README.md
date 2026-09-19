@@ -33,7 +33,7 @@ Avatar interactivo de gatito con diseño ASCII que utiliza tinyllama a través d
 
    O manualmente:
    ```bash
-   uvicorn backend.main:app --reload --port 8000
+   python backend/main.py
    ```
 
 5. **Abrir en navegador:**
@@ -46,17 +46,18 @@ Avatar interactivo de gatito con diseño ASCII que utiliza tinyllama a través d
 ```
 gatito/
 ├── backend/
-│   ├── main.py           # Servidor FastAPI + WebSocket
-│   ├── llm_client.py    # Cliente para llama.cpp
+│   ├── main.py           # Servidor Flask + WebSocket
+│   ├── llm_client.py     # Cliente para llama.cpp
 │   └── requirements.txt
 ├── frontend/
-│   ├── index.html       # Interfaz web
+│   ├── index.html        # Interfaz web
 │   └── static/
-│       ├── style.css    # Estilos del gatito
-│       └── app.js       # Lógica del chat
+│       ├── style.css     # Estilos del gatito
+│       └── app.js        # Lógica del chat
 ├── config/
-│   └── settings.py      # Configuración
-└── start.sh             # Script de inicio
+│   └── settings.py       # Configuración
+├── setup.sh              # Detección de rutas
+└── start.sh              # Script de inicio
 ```
 
 ## Variables de Entorno
@@ -67,7 +68,12 @@ gatito/
 | `MODEL_PATH` | Ruta al modelo tinyllama | `/root/models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf` |
 | `TEMPERATURE` | Temperatura de generación | `0.7` |
 | `MAX_TOKENS` | Máximo tokens por respuesta | `256` |
+| `CONTEXT_WINDOW` | Tamaño del contexto | `4096` |
+| `MAX_HISTORY_TURNS` | Turnos de historial usados como contexto | `10` |
+| `LLAMA_TIMEOUT` | Timeout (s) para generación del modelo | `60` |
+| `SERVER_HOST` | Host del servidor | `0.0.0.0` |
 | `SERVER_PORT` | Puerto del servidor | `8000` |
+| `FLASK_DEBUG` | Modo debug de Flask (`1`/`0`) | `0` |
 
 ## Uso
 
@@ -97,7 +103,7 @@ gatito/
 
 ### Timeout
 - tinyllama puede tardar en generar respuestas
-- Ajusta timeout en `backend/llm_client.py` línea 45
+- Ajusta `LLAMA_TIMEOUT` (segundos) en el entorno
 
 ### Puerto en uso
-- Cambia el puerto: `SERVER_PORT=8001 ./start.sh`# gatito
+- Cambia el puerto: `SERVER_PORT=8001 ./start.sh`

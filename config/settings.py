@@ -13,6 +13,9 @@ CONTEXT_WINDOW = int(os.getenv("CONTEXT_WINDOW", "4096"))
 SERVER_HOST = os.getenv("SERVER_HOST", "0.0.0.0")
 SERVER_PORT = int(os.getenv("SERVER_PORT", "8000"))
 
+LLAMA_TIMEOUT = int(os.getenv("LLAMA_TIMEOUT", "60"))
+DEBUG_MODE = os.getenv("FLASK_DEBUG", "0") == "1"
+
 SYSTEM_PROMPT = """Eres un gatito adorable y curioso llamado Gatito. Tu personalidad es:
 - Juguetón y amigable
 - Curioso y le encanta aprender cosas nuevas

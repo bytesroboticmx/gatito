@@ -3,7 +3,8 @@ import logging
 from typing import List
 from config.settings import (
     LLAMA_CPP_PATH, MODEL_PATH, MAX_TOKENS,
-    CONTEXT_WINDOW, TEMPERATURE, SYSTEM_PROMPT
+    CONTEXT_WINDOW, TEMPERATURE, SYSTEM_PROMPT,
+    LLAMA_TIMEOUT, MAX_HISTORY_TURNS
 )
 
 logger = logging.getLogger(__name__)
@@ -15,12 +16,13 @@ class LlamaClient:
         self.model_path = MODEL_PATH
         self.temperature = TEMPERATURE
         self.max_tokens = MAX_TOKENS
+        self.timeout = LLAMA_TIMEOUT
         self.history: List[dict] = []
 
     def _build_prompt(self, user_message: str) -> str:
         prompt = f"{SYSTEM_PROMPT}\n\n"
         
-        for turn in self.history[-10:]:
+        for turn in self.history[-MAX_HISTORY_TURNS:]:
             prompt += f"Usuario: {turn['user']}\n"
             prompt += f"Gatito: {turn['assistant']}\n"
         
@@ -48,17 +50,14 @@ class LlamaClient:
                 cmd,
                 capture_output=True,
                 text=True,
-                timeout=30
+                timeout=self.timeout
             )
             
             if result.returncode != 0:
                 logger.error(f"llama.cpp error: {result.stderr}")
                 return "Miau... algo salió mal con mi cabecita de gatito 🐱"
             
-            response = result.stdout.strip()
-            
-            if "Usuario:" in response:
-                response = response.split("Usuario:")[0].strip()
+            response = self._clean_response(result.stdout.strip())
             
             self.history.append({"user": user_message, "assistant": response})
             
@@ -76,3 +75,10 @@ class LlamaClient:
 
     def clear_history(self):
         self.history = []
+
+    @staticmethod
+    def _clean_response(raw: str) -> str:
+        for marker in ("\nUsuario:", "\nGatito:"):
+            if marker in raw:
+                raw = raw.split(marker)[0].strip()
+        return raw.strip()
