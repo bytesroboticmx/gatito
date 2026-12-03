@@ -2,6 +2,8 @@
 
 Avatar interactivo de gatito con diseño ASCII que utiliza TinyLlama para responder al usuario. Soporta dos backends: **Ollama** (recomendado, `tinyllama`) y **llama.cpp** (`llama-cli` + GGUF).
 
+**Versión actual: 1.2** — ver [Cambios recientes](#cambios-recientes-v12).
+
 ## Requisitos
 
 - Python 3.10+
@@ -27,6 +29,7 @@ Avatar interactivo de gatito con diseño ASCII que utiliza TinyLlama para respon
    ```
    Si Ollama tiene `tinyllama`, configura `LLM_BACKEND=ollama`. Si no, busca `llama-cli` y el GGUF. Guarda la configuración en `.env` (ignorado por Git) y `start.sh` lo carga automáticamente. Para forzar un backend:
    ```bash
+   SETUP_BACKEND=ollama ./setup.sh
    SETUP_BACKEND=llama.cpp ./setup.sh
    ```
    Configuración manual equivalente:
@@ -36,6 +39,8 @@ Avatar interactivo de gatito con diseño ASCII que utiliza TinyLlama para respon
    # llama.cpp
    export LLM_BACKEND=llama.cpp LLAMA_CPP_PATH=/ruta/a/llama-cli MODEL_PATH=/ruta/a/tinyllama.gguf
    ```
+
+   > Si existe `.env`, `start.sh` lo carga y sus valores prevalecen sobre las variables exportadas. Para cambiar de backend de forma permanente, edita `.env` o vuelve a ejecutar `setup.sh` con `SETUP_BACKEND`.
 
 4. **Ejecutar el servidor:**
    ```bash
@@ -74,7 +79,8 @@ gatito/
 │   └── test_ollama_client.py
 ├── setup.sh              # Detecta Ollama/llama.cpp y escribe .env
 ├── start.sh              # Script de inicio
-└── .env                  # Rutas detectadas (generado, no versionado)
+├── clases_gatito.png     # Diagrama de clases del proyecto
+└── .env                  # Config detectada (generado, no versionado)
 ```
 
 ## Variables de Entorno
@@ -137,11 +143,22 @@ SERVER_HOST=0.0.0.0 ./start.sh
 
 No hay autenticación: cualquiera que pueda alcanzar el puerto puede enviar mensajes y consumir el modelo (Ollama o llama.cpp). Limítalo a redes de confianza o colócalo detrás de un proxy con autenticación.
 
+## Cambios recientes (v1.2)
+
+- **Ollama como backend preferido:** `setup.sh` detecta `ollama` y `tinyllama`, y guarda `LLM_BACKEND=ollama`, `OLLAMA_MODEL=tinyllama` y `OLLAMA_HOST` en `.env`.
+- **Backend intercambiable:** `BaseClient`, `LlamaClient` y `OllamaClient` comparten interfaz; `create_client()` elige según `LLM_BACKEND` sin tocar el servidor.
+- **Sesiones persistentes:** `session_id` en `localStorage` y `SessionManager` con límite, TTL y rate limit; el historial sobrevive reconexiones.
+- **Prompt y respuesta:** ChatML para llama.cpp, historial como mensajes para Ollama y limpieza de tokens sin truncar texto válido.
+- **Robustez:** validación del backend en `check_runtime()` y `/health`, errores amigables (sin excepciones al cliente), cierre limpio del WebSocket y límites de mensaje e intervalo.
+- **Herramientas:** 14 tests unitarios y diagrama de clases `clases_gatito.png`.
+
 ## Tests
 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+Los tests de Ollama simulan las respuestas HTTP, así que no necesitan el daemon en marcha (14 pruebas en total).
 
 ## Troubleshooting
 
@@ -153,7 +170,7 @@ python -m unittest discover -s tests -v
 ### "No encuentro mi cerebro de gatito"
 - Verifica que llama.cpp esté instalado
 - Configura `LLAMA_CPP_PATH` y `MODEL_PATH`, o ejecuta `./setup.sh`
-- Para cambiar de backend: `LLM_BACKEND=ollama ./start.sh`
+- Para cambiar de backend: edita `.env` o ejecuta `SETUP_BACKEND=ollama ./setup.sh`
 
 ### "Configuración incompleta" al iniciar
 - Revisa qué backend y rutas imprime `start.sh`
