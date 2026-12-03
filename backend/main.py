@@ -10,9 +10,9 @@ from flask_sock import Sock
 from simple_websocket import ConnectionClosed
 from pathlib import Path
 
-from backend.llm_client import LlamaClient
+from backend.llm_client import BaseClient, create_client
 from config.settings import (
-    SERVER_HOST, SERVER_PORT, DEBUG_MODE, check_runtime,
+    SERVER_HOST, SERVER_PORT, DEBUG_MODE, check_runtime, LLM_BACKEND,
     MAX_MESSAGE_LENGTH, MIN_MESSAGE_INTERVAL, MAX_SESSIONS, SESSION_TTL,
 )
 
@@ -31,10 +31,10 @@ class SessionManager:
 
     def __init__(self):
         self._lock = threading.Lock()
-        self._sessions: dict[str, LlamaClient] = {}
+        self._sessions: dict[str, BaseClient] = {}
         self._last_request: dict[str, float] = {}
 
-    def get(self, session_id: str) -> LlamaClient:
+    def get(self, session_id: str) -> BaseClient:
         with self._lock:
             self._evict_expired()
             client = self._sessions.get(session_id)
@@ -42,7 +42,7 @@ class SessionManager:
                 if len(self._sessions) >= MAX_SESSIONS:
                     oldest = min(self._sessions, key=lambda sid: self._sessions[sid].last_used)
                     self._drop(oldest)
-                client = LlamaClient()
+                client = create_client()
                 self._sessions[session_id] = client
                 self._last_request[session_id] = 0.0
             return client
@@ -99,6 +99,7 @@ def health():
     return jsonify({
         "status": "healthy" if ready else "degraded",
         "service": "gatito",
+        "backend": LLM_BACKEND,
         "model_ready": ready,
         "problems": problems,
     })
@@ -196,4 +197,4 @@ def websocket(ws):
 
 
 if __name__ == '__main__':
-    app.run(host=SERVER_HOST, port=SERVER_PORT, debug=DEBUG_MODE)
+    app.run(host=SERVER_HOST, port=SERVER_PORT, debug=DEBUG_MODE, load_dotenv=False)

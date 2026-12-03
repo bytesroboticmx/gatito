@@ -1,12 +1,13 @@
 # Gatito Avatar - Chat Interactivo con TinyLlama
 
-Avatar interactivo de gatito con diseño ASCII que utiliza tinyllama a través de llama.cpp para responder al usuario.
+Avatar interactivo de gatito con diseño ASCII que utiliza TinyLlama para responder al usuario. Soporta dos backends: **Ollama** (recomendado, `tinyllama`) y **llama.cpp** (`llama-cli` + GGUF).
 
 ## Requisitos
 
 - Python 3.10+
-- llama.cpp instalado (`llama-cli`)
-- Modelo TinyLlama descargado (formato GGUF)
+- Uno de estos backends:
+  - **Ollama** con el modelo `tinyllama` (`ollama pull tinyllama`) y el servicio en marcha (`ollama serve`)
+  - **llama.cpp** con `llama-cli` y un modelo TinyLlama en GGUF
 
 ## Instalación
 
@@ -20,15 +21,20 @@ Avatar interactivo de gatito con diseño ASCII que utiliza tinyllama a través d
    pip install -r backend/requirements.txt
    ```
 
-3. **Detectar llama-cli y el modelo (recomendado):**
+3. **Detectar el backend disponible (recomendado):**
    ```bash
    ./setup.sh
    ```
-   Guarda las rutas encontradas en `.env` (ignorado por Git). `start.sh` lo carga automáticamente.
-   También puedes configurar las variables manualmente:
+   Si Ollama tiene `tinyllama`, configura `LLM_BACKEND=ollama`. Si no, busca `llama-cli` y el GGUF. Guarda la configuración en `.env` (ignorado por Git) y `start.sh` lo carga automáticamente. Para forzar un backend:
    ```bash
-   export LLAMA_CPP_PATH="/ruta/a/llama-cli"
-   export MODEL_PATH="/ruta/a/tinyllama-model.gguf"
+   SETUP_BACKEND=llama.cpp ./setup.sh
+   ```
+   Configuración manual equivalente:
+   ```bash
+   # Ollama
+   export LLM_BACKEND=ollama OLLAMA_MODEL=tinyllama OLLAMA_HOST=http://127.0.0.1:11434
+   # llama.cpp
+   export LLM_BACKEND=llama.cpp LLAMA_CPP_PATH=/ruta/a/llama-cli MODEL_PATH=/ruta/a/tinyllama.gguf
    ```
 
 4. **Ejecutar el servidor:**
@@ -46,7 +52,7 @@ Avatar interactivo de gatito con diseño ASCII que utiliza tinyllama a través d
    http://localhost:8000
    ```
 
-   `start.sh` valida la configuración antes de arrancar y se detiene con un mensaje claro si falta `llama-cli` o el modelo. Puedes comprobar el estado en `http://localhost:8000/health`.
+   `start.sh` valida la configuración antes de arrancar y se detiene con un mensaje claro si falta el backend elegido. `GET /health` devuelve `backend`, `model_ready` y los `problems` detectados.
 
 ## Estructura del Proyecto
 
@@ -54,7 +60,7 @@ Avatar interactivo de gatito con diseño ASCII que utiliza tinyllama a través d
 gatito/
 ├── backend/
 │   ├── main.py           # Servidor Flask + WebSocket, sesiones y rate limit
-│   ├── llm_client.py     # Cliente para llama.cpp (prompt ChatML)
+│   ├── llm_client.py     # BaseClient, LlamaClient y OllamaClient
 │   └── requirements.txt
 ├── frontend/
 │   ├── index.html        # Interfaz web
@@ -64,8 +70,9 @@ gatito/
 ├── config/
 │   └── settings.py       # Configuración y validación de rutas
 ├── tests/
-│   └── test_llm_client.py
-├── setup.sh              # Detección de rutas y escritura de .env
+│   ├── test_llm_client.py
+│   └── test_ollama_client.py
+├── setup.sh              # Detecta Ollama/llama.cpp y escribe .env
 ├── start.sh              # Script de inicio
 └── .env                  # Rutas detectadas (generado, no versionado)
 ```
@@ -74,6 +81,11 @@ gatito/
 
 | Variable | Descripción | Valor por Defecto |
 |----------|-------------|-------------------|
+| `LLM_BACKEND` | `ollama` o `llama.cpp` | `llama.cpp` |
+| `OLLAMA_MODEL` | Modelo de Ollama usado por Gatito | `tinyllama` |
+| `OLLAMA_HOST` | URL del daemon de Ollama | `http://127.0.0.1:11434` |
+| `OLLAMA_TIMEOUT` | Timeout (s) para `/api/chat` | `120` |
+| `OLLAMA_KEEP_ALIVE` | Tiempo que Ollama mantiene el modelo cargado | `5m` |
 | `LLAMA_CPP_PATH` | Ruta a ejecutable llama-cli | `/usr/local/bin/llama-cli` |
 | `MODEL_PATH` | Ruta al modelo tinyllama | `/root/models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf` |
 | `TEMPERATURE` | Temperatura de generación | `0.7` |
@@ -108,7 +120,8 @@ Los valores numéricos inválidos se ignoran con un aviso y se usa el valor por 
 
 - Avatar ASCII animado con 4 estados
 - Comunicación en tiempo real via WebSocket
-- Historial por sesión (sobrevive a reconexiones) con contexto ChatML
+- Historial por sesión (sobrevive a reconexiones) con contexto ChatML / mensajes de Ollama
+- Dos backends intercambiables con la misma interfaz (`BaseClient`)
 - Límites de mensaje, intervalo mínimo y número de sesiones
 - Personalidad de gatito juguetón
 - Diseño responsive
@@ -122,7 +135,7 @@ El servidor escucha en `127.0.0.1` por defecto. Si necesitas exponerlo en la red
 SERVER_HOST=0.0.0.0 ./start.sh
 ```
 
-No hay autenticación: cualquiera que pueda alcanzar el puerto puede enviar mensajes y lanzar procesos de llama.cpp. Limítalo a redes de confianza o colócalo detrás de un proxy con autenticación.
+No hay autenticación: cualquiera que pueda alcanzar el puerto puede enviar mensajes y consumir el modelo (Ollama o llama.cpp). Limítalo a redes de confianza o colócalo detrás de un proxy con autenticación.
 
 ## Tests
 
@@ -132,17 +145,24 @@ python -m unittest discover -s tests -v
 
 ## Troubleshooting
 
+### "No tengo el modelo tinyllama" (Ollama)
+- Ejecuta `ollama pull tinyllama`
+- Comprueba que aparece en `ollama list`
+- Si el daemon no responde: `ollama serve`
+
 ### "No encuentro mi cerebro de gatito"
 - Verifica que llama.cpp esté instalado
-- Configura `LLAMA_CPP_PATH` o ejecuta `./setup.sh`
+- Configura `LLAMA_CPP_PATH` y `MODEL_PATH`, o ejecuta `./setup.sh`
+- Para cambiar de backend: `LLM_BACKEND=ollama ./start.sh`
 
 ### "Configuración incompleta" al iniciar
-- Revisa las rutas que imprime `start.sh`
-- Comprueba que `MODEL_PATH` apunta a un archivo `.gguf` existente
+- Revisa qué backend y rutas imprime `start.sh`
+- Con Ollama: modelo presente y servicio en marcha
+- Con llama.cpp: `MODEL_PATH` debe apuntar a un `.gguf` existente
 
 ### Timeout
-- tinyllama puede tardar en generar respuestas
-- Ajusta `LLAMA_TIMEOUT` (segundos) en el entorno
+- TinyLlama puede tardar en generar respuestas
+- Ajusta `OLLAMA_TIMEOUT` (Ollama) o `LLAMA_TIMEOUT` (llama.cpp) en segundos
 
 ### Respuestas con tokens raros (`<|im_start|>`)
 - Algunas versiones de llama-cli aplican su propia plantilla de chat. Prueba `LLAMA_EXTRA_ARGS="-no-cnv"` o usa un build que respete el prompt ChatML literal.
