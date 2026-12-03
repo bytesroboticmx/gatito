@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/.env"
+
 echo "=== Gatito Avatar - Setup ==="
 echo ""
 
@@ -11,7 +14,7 @@ LLAMA_PATHS=(
     "$HOME/llama.cpp/build/bin/llama-cli"
     "$(find /usr -name 'llama-cli' 2>/dev/null | head -1)"
     "$(find /opt -name 'llama-cli' 2>/dev/null | head -1)"
-    "$(find $HOME -name 'llama-cli' 2>/dev/null | head -1)"
+    "$(find "$HOME" -name 'llama-cli' 2>/dev/null | head -1)"
 )
 
 FOUND_LLAMA=""
@@ -36,7 +39,7 @@ MODEL_PATHS=(
     "/root/models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
     "$HOME/models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
     "$(find /root -name '*tinyllama*.gguf' 2>/dev/null | head -1)"
-    "$(find $HOME -name '*tinyllama*.gguf' 2>/dev/null | head -1)"
+    "$(find "$HOME" -name '*tinyllama*.gguf' 2>/dev/null | head -1)"
     "$(find /opt -name '*tinyllama*.gguf' 2>/dev/null | head -1)"
 )
 
@@ -61,11 +64,19 @@ fi
 
 echo ""
 if [ -n "$FOUND_LLAMA" ] && [ -n "$FOUND_MODEL" ]; then
+    TMP_ENV="$(mktemp)"
+    if [ -f "$ENV_FILE" ]; then
+        grep -v -E '^(LLAMA_CPP_PATH|MODEL_PATH)=' "$ENV_FILE" > "$TMP_ENV" || true
+    fi
+    echo "LLAMA_CPP_PATH=\"$FOUND_LLAMA\"" >> "$TMP_ENV"
+    echo "MODEL_PATH=\"$FOUND_MODEL\"" >> "$TMP_ENV"
+    mv "$TMP_ENV" "$ENV_FILE"
+
     echo "=== Configuración detectada ==="
     echo ""
-    echo "Para usar estas rutas, ejecuta:"
-    echo "  export LLAMA_CPP_PATH=$FOUND_LLAMA"
-    echo "  export MODEL_PATH=$FOUND_MODEL"
+    echo "Guardado en $ENV_FILE (start.sh lo carga automáticamente):"
+    echo "  LLAMA_CPP_PATH=$FOUND_LLAMA"
+    echo "  MODEL_PATH=$FOUND_MODEL"
     echo ""
     echo "Luego inicia el servidor:"
     echo "  ./start.sh"
